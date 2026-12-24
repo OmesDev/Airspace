@@ -1,0 +1,30 @@
+/* The type box and the menu, opened from the flower (ui/flower.py). The big rounded corners
+   are drawn by a box behind this window (ui/layered.py Backdrop). */
+html, body { background: #0b0b0d; }
+#wrap { width: 380px; }
+#line { display: flex; padding: 0 4px; }
+#line[hidden] { display: none; }
+#input { flex: 1; min-width: 0; height: 30px; font-size: 15px; font-weight: 500; }
+
+/* ---- drop-down panel (transcript) ---- */
+#panel {
+  overflow: hidden;
+  animation: rise .2s var(--ease);
+}
+#panel[hidden] { display: none; }
+
+#messages::-webkit-scrollbar { width: 8px; }
+#messages::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+.empty { padding: 14px; color: var(--faint); }
+
+#messages { max-height: 240px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.msg { max-width: 82%; padding: 7px 11px; border-radius: 14px; line-height: 1.4; animation: rise .2s var(--ease); user-select: text; }
+.msg.you { align-self: flex-end; background: var(--surface-3); border-bottom-right-radius: 4px; }
+.msg.result { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.msg.error { align-self: flex-start; color: var(--bad); background: rgba(248,113,113,.08); }
+.msg.info { align-self: flex-start; color: var(--faint); font-size: 12.5px; padding: 2px 4px; }
+
+.menuFoot { display: flex; gap: 2px; padding: 6px; border-top: 1px solid var(--line); }
+.menuFoot button { flex: 1; padding: 6px 0; border-radius: 8px; color: var(--muted); font-size: 12.5px; }
+.menuFoot button:hover { background: var(--surface-2); color: var(--text); }
+#close:hover { color: var(--bad); }

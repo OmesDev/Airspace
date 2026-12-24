@@ -1,0 +1,20 @@
+# Airspace defaults. Choices you make in the app's Settings are saved to settings.json
+# and override these. Your Gemini API key is entered in the app (saved to .env).
+
+agent:
+  live_model: gemini-live-1   # the Gemini Live model that hears you, sees the screen and acts
+  max_steps: 30            # steps without finishing a part of the job before it gives up
+  confirm: risky           # risky = ask only before destructive actions | all | never
+  screenshot_max_width: 1280
+  takeover_threshold_px: 0   # 0 = moving your mouse doesn't stop it; e.g. 25 = pause when you move it that far
+  double_esc_seconds: 0.6
+  activation_hotkey: "<ctrl>+<alt>+<space>"   # hands-free mode only
+  session_idle_minutes: 5
+  save_logs: true          # what it heard and did, saved under runs/
+  runs_dir: runs
+
+voice:
+  enabled: true
+  talk: hold               # hold = hold the keys below to talk, let go to send | hands_free
+  hold_keys: ctrl+alt      # two modifier keys: ctrl+alt, ctrl+shift, ctrl+win, alt+shift, alt+win
+  sample_rate: 16000

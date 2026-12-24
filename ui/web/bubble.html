@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- include:common.css -->
+<style>
+/* The big rounded corners are drawn by a box behind this window (ui/layered.py Backdrop). */
+html, body { background: #0b0b0d; }
+#card {
+  position: absolute; left: 0; top: 0;
+  width: max-content; max-width: 440px; min-width: 0;
+  padding: 6px 28px 8px 12px;          /* room on the right for the typing dot */
+  user-select: text;
+  cursor: default;
+}
+#card.rtl { padding: 6px 12px 8px 28px; }
+#card.rtl #btns { margin-right: 0; }
+#text {
+  position: relative;
+  font: 600 16.5px/1.42 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: #fff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+#card.error #text { color: #ff9b9b; }
+/* The whole message is laid out from the start, with the untyped part see-through,
+   so words never jump to the next line while it types. */
+::highlight(untyped) { color: transparent; }
+#dot {
+  position: absolute; left: 0; top: 0;
+  width: 13px; height: 13px; border-radius: 50%;
+  background: #fff;
+  pointer-events: none;
+}
+#card.error #dot { background: #ff9b9b; }
+#dot.rest { animation: rest 1.1s ease-in-out infinite; }
+@keyframes rest { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+#btns { display: flex; justify-content: flex-end; gap: 6px; margin: 12px -18px 2px 0; }
+#btns[hidden] { display: none; }
+#btns button { padding: 6px 16px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="card">
+  <div id="text" dir="auto"></div>
+  <div id="dot"></div>
+  <div id="btns" hidden>
+    <button class="ghost" id="deny">Deny</button>
+    <button class="primary" id="allow">Allow</button>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const api = () => window.pywebview.api;
+let timer = null, typer = null, hovering = false, sticky = false, seq = 0, sent = "";
+
+// Tell Python the card's size; it sizes the window to match. Sent again after the
+// window appears (fonts and layout can settle late), and stale sizes are ignored.
+function measure(n) {
+  if (n !== seq) return;
+  const r = $("card").getBoundingClientRect();
+  const size = Math.ceil(r.width) + "x" + Math.ceil(r.height);
+  if (size === sent) return;
+  sent = size;
+  api().fit(Math.ceil(r.width), Math.ceil(r.height), n);
+}
+
+// ---------- typing ----------
+const START = 110;                                          // the window needs a moment to appear
+const typingTime = (n) => Math.min(2400, Math.max(260, n * 19));   // long messages type faster
+let shown = 0;
+
+function reveal(count) {
+  const node = $("text").firstChild;
+  if (!node) return;
+  const all = node.data.length;
+  shown = Math.min(count, all);
+  if (shown < all && /[\uDC00-\uDFFF]/.test(node.data[shown])) shown++;   // don't cut an emoji in half
+  if (window.Highlight && CSS.highlights) {
+    if (shown >= all) CSS.highlights.delete("untyped");
+    else CSS.highlights.set("untyped", new Highlight(new StaticRange(
+      { startContainer: node, startOffset: shown, endContainer: node, endOffset: all })));
+  }
+  // The dot sits right after the last typed letter.
+  const at = document.createRange();
+  at.setStart(node, Math.max(0, shown - 1));
+  at.setEnd(node, Math.max(1, shown));
+  const boxes = at.getClientRects();
+  const b = boxes[boxes.length - 1];
+  if (!b) return;
+  const rtl = getComputedStyle($("text")).direction === "rtl";
+  const x = shown === 0 ? (rtl ? b.right - 13 : b.left) : rtl ? b.left - 16 : b.right + 3;
+  $("dot").style.transform = `translate(${x}px, ${b.top + b.height / 2 - 6}px)`;
+}
+
+function finish() {
+  clearInterval(typer);
+  typer = null;
+  reveal(Infinity);
+  $("dot").classList.add("rest");
+}
+
+function type(text) {
+  clearInterval(typer);
+  $("dot").classList.remove("rest");
+  reveal(0);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+  const total = typingTime(text.length), from = performance.now() + START;
+  typer = setInterval(() => {
+    const t = (performance.now() - from) / total;
+    if (t >= 1) finish();
+    else if (t > 0) reveal(Math.ceil(t * text.length));
+  }, 16);
+}
+
+window.bubble = {
+  show(text, kind, choices, n) {
+    clearTimeout(timer);
+    seq = n || seq + 1;
+    sent = "";
+    text = text.trim() || "Done.";
+    $("card").className = kind || "result";
+    const el = $("text");
+    el.style.width = "";
+    el.textContent = text;
+    $("card").classList.toggle("rtl", getComputedStyle(el).direction === "rtl");
+    const all = document.createRange();             // no wider than its longest line
+    all.selectNodeContents(el);
+    el.style.width = Math.ceil(all.getBoundingClientRect().width) + 1 + "px";
+    sticky = !!(choices && choices.length) || kind === "ask";
+    $("btns").hidden = !(choices && choices.length);
+    if (choices && choices.length) {
+      $("allow").textContent = choices[0];
+      $("deny").textContent = choices[1] || "Cancel";
+    }
+    type(text);
+    const n2 = seq;
+    measure(n2);                                    // now: hidden windows get no animation frames
+    [60, 250, 700].forEach((ms) => setTimeout(() => measure(n2), ms));
+    if (!sticky) schedule(text, START + typingTime(text.length));
+  },
+  hide() { clearTimeout(timer); clearInterval(typer); typer = null; api().hide(); },
+};
+new ResizeObserver(() => { measure(seq); if (!typer) reveal(Infinity); }).observe($("card"));
+
+// Stays long enough to read, a little longer for longer messages; hover keeps it.
+function schedule(text, extra = 0) {
+  const ms = extra + Math.min(12000, Math.max(3500, 2000 + text.length * 55));
+  timer = setTimeout(() => (hovering ? schedule(text) : bubble.hide()), ms);
+}
+$("card").addEventListener("mouseenter", () => (hovering = true));
+$("card").addEventListener("mouseleave", () => (hovering = false));
+// Click: show the rest at once; click again: dismiss.
+$("card").addEventListener("click", (e) => {
+  if (e.target.closest("button")) return;
+  if (typer) finish();
+  else if (!sticky) bubble.hide();
+});
+$("allow").onclick = () => { api().answer($("allow").textContent); bubble.hide(); };
+$("deny").onclick = () => { api().answer($("deny").textContent); bubble.hide(); };
+window.addEventListener("pywebviewready", () => api().ready());
+</script>
+</body>
+</html>

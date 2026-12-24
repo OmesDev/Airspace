@@ -1,0 +1,18 @@
+# Core
+mss>=9.0              # fast screenshots
+pyautogui>=0.9.54     # mouse and keyboard control
+pyperclip>=1.8        # pasting non-English text
+Pillow>=10.0
+numpy>=1.26
+sounddevice>=0.4.6    # microphone
+pynput>=1.7.6         # Esc-Esc, hotkey, takeover detection
+python-dotenv>=1.0
+pywebview>=5.0        # the app window (uses Windows' built-in Edge WebView2)
+comtypes>=1.4          # reads windows' buttons and links (UI Automation)
+PyYAML>=6.0
+
+# The AI
+google-genai>=3.12    # Gemini Live
+
+# Tests
+pytest>=8.0

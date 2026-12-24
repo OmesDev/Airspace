@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- include:common.css -->
+<!-- include:settings.css -->
+</head>
+<body>
+<div id="frame">
+  <div id="titlebar" class="pywebview-drag-region">
+    <div class="brand pywebview-drag-region"><div class="orb mini"></div><span class="pywebview-drag-region">Airspace</span></div>
+    <button id="x" class="winbtn" title="Close">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <!-- First-run welcome -->
+  <section id="welcome" hidden>
+    <div class="hero">
+      <div class="orb big ready"><span class="wave"></span><span class="wave"></span><span class="wave"></span><span class="wave"></span><span class="wave"></span></div>
+      <h1>Welcome to Airspace</h1>
+      <p class="lead">Talk to your computer and it does the clicking for you.<br>Paste your <b>Google Gemini</b> API key to get started.</p>
+      <div class="keyline">
+        <input id="wKey" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false">
+        <button class="primary" id="wGo">Continue</button>
+      </div>
+      <label class="switchline"><input type="checkbox" id="wAllow"><span class="switch"></span><span>Let it act without asking me first<small>It won't stop to ask before sending, deleting or buying. You can still stop it any time.</small></span></label>
+      <p class="fine"><a href="#" id="wLink">Get a key ↗</a> · Saved only on this computer. Change it any time in Settings.</p>
+      <p class="err" id="wErr"></p>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <div id="main">
+    <nav id="nav">
+      <button data-tab="general" class="on">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg>General
+      </button>
+      <button data-tab="key">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M15 8l2 2"/></svg>API key
+      </button>
+      <button data-tab="safety">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Safety
+      </button>
+      <button data-tab="about">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About
+      </button>
+    </nav>
+
+    <div id="content">
+      <section data-tab="general">
+        <h2>General</h2>
+        <p class="sub">How you talk to it.</p>
+        <div class="card">
+          <div class="row">
+            <div><div class="label">Talk</div><div class="hint">Hold the keys while you speak; it starts working as you go. Typing works too: click the words under the flower.</div></div>
+            <div class="combo"><select id="talkSel"><option value="hold:ctrl+alt">Hold Ctrl + Alt</option><option value="hold:ctrl+shift">Hold Ctrl + Shift</option><option value="hold:ctrl+win">Hold Ctrl + Win</option><option value="hold:alt+shift">Hold Alt + Shift</option><option value="hands_free:">Hands-free (always listening in a session)</option></select></div>
+          </div>
+          <div class="row">
+            <div><div class="label">Microphone</div><div class="hint">Which mic it listens with.</div></div>
+            <div class="combo"><select id="micSel"><option value="">Windows default</option></select></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-tab="key" hidden>
+        <h2>API key</h2>
+        <p class="sub">Stored only on this computer (in the .env file). It's never shown back here or sent in screenshots.</p>
+        <div class="card">
+          <div class="row keyrow">
+            <div><div class="label">Google Gemini</div><div class="hint meta"><span class="status" id="keyStatus"></span><a href="#" id="keyLink">Get a key ↗</a></div></div>
+            <div class="right"><input class="keyinput" id="key" type="password" autocomplete="off" spellcheck="false"></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-tab="safety" hidden>
+        <h2>Safety</h2>
+        <p class="sub">When Airspace should stop and ask you first.</p>
+        <div class="card">
+          <div class="row">
+            <div><div class="label">Ask before</div><div class="hint">Risky means deleting, sending, purchases and destructive commands. "Never ask" lets it do everything on its own.</div></div>
+            <div class="seg" id="confirmSeg"><button data-v="risky">Risky actions</button><button data-v="all">Everything</button><button data-v="never">Never ask</button></div>
+          </div>
+          <div class="row">
+            <div><div class="label">Hide from screenshots</div><div class="hint">On: Airspace's windows never appear in screenshots, so the AI can't see your keys or click its own buttons. This hides them from your screenshots too. Turn off when you want to capture it.</div></div>
+            <div class="seg" id="captureSeg"><button data-v="hide">On</button><button data-v="show">Off</button></div>
+          </div>
+          <div class="row static">
+            <div><div class="label">Stop it any time</div><div class="hint">Press the stop button under the flower, or Esc twice. Moving your mouse doesn't stop it. Slam the mouse into a screen corner for an emergency stop.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-tab="about" hidden>
+        <h2>About</h2>
+        <p class="sub">Airspace: your own voice-controlled computer assistant.</p>
+        <div class="card">
+          <div class="row static"><div><div class="label">Start a session</div><div class="hint">Hold Ctrl + Alt and speak, click the flower, or just type.</div></div></div>
+          <div class="row static"><div><div class="label">Privacy</div><div class="hint">The mic is only on while you hold the talk keys (or during a hands-free session). The flower and this window are hidden from the AI's screenshots.</div></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer id="footer">
+    <span class="err" id="err"></span>
+    <button class="ghost" id="cancel">Cancel</button>
+    <button class="primary" id="save">Save changes</button>
+  </footer>
+</div>
+<!-- include:settings.js -->
+</body>
+</html>
