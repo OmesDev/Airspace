@@ -53,7 +53,7 @@ html, body { background: #0b0b0d; }
 <script>
 const $ = (id) => document.getElementById(id);
 const api = () => window.pywebview.api;
-let timer = null, typer = null, hovering = false, sticky = false, seq = 0, sent = "";
+let timer = null, typer = null, sticky = false, seq = 0, sent = "";
 
 // Tell Python the card's size; it sizes the window to match. Sent again after the
 // window appears (fonts and layout can settle late), and stale sizes are ignored.
@@ -144,14 +144,12 @@ window.bubble = {
 };
 new ResizeObserver(() => { measure(seq); if (!typer) reveal(Infinity); }).observe($("card"));
 
-// Stays long enough to read, a little longer for longer messages; hover keeps it.
-function schedule(text, extra = 0) {
-  const ms = extra + Math.min(12000, Math.max(3500, 2000 + text.length * 55));
-  timer = setTimeout(() => (hovering ? schedule(text) : bubble.hide()), ms);
+// Goes away by itself a few seconds after it's typed out; longer messages stay longer.
+// Only an Allow/Deny question waits for you.
+function schedule(text, typing) {
+  timer = setTimeout(() => bubble.hide(), typing + Math.min(9000, Math.max(2500, 1200 + text.length * 40)));
 }
-$("card").addEventListener("mouseenter", () => (hovering = true));
-$("card").addEventListener("mouseleave", () => (hovering = false));
-// Click: show the rest at once; click again: dismiss.
+// No need to click, but you can: show the rest at once; again: dismiss it now.
 $("card").addEventListener("click", (e) => {
   if (e.target.closest("button")) return;
   if (typer) finish();

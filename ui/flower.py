@@ -36,6 +36,10 @@ HOVER_LINGER = 0.4
 BUSY = ("thinking", "acting")
 
 INK = (13, 37, 78)
+# The Airspace mark: an aircraft from above (right half, on a 24x24 grid, nose up). It's drawn
+# turned 45 degrees, flying up and to the right. The same shape is in ui/web/common.css.
+PLANE = [(12, 1.6), (13.3, 3.6), (13.5, 8.8), (22, 14.6), (22, 16.6), (13.5, 14.2), (13.1, 18.7),
+         (15.8, 20.8), (15.8, 22.2), (12, 21.2)]
 PILL = (43, 43, 46, 240)
 
 
@@ -69,7 +73,7 @@ def draw_flower(size: int, scale: float, turn: float = 0.0, puff: float = 0.0) -
 
 
 def draw_mark(size: int, bars: tuple[float, ...] | None = None) -> np.ndarray:
-    """Airspace's canopy, or sound bars (heights 0-1) while it listens."""
+    """Airspace's aircraft, or sound bars (heights 0-1) while it listens."""
     k = 4
     n = size * k
     im = Image.new("L", (n, n), 0)
@@ -83,9 +87,15 @@ def draw_mark(size: int, bars: tuple[float, ...] | None = None) -> np.ndarray:
             d.rounded_rectangle([x, (n - h) / 2, x + w, (n + h) / 2], w / 2, fill=255)
             x += w + gap
     else:
-        d.pieslice([4 * u, 4 * u, 20 * u, 20 * u], 180, 360, fill=255)
-        d.rounded_rectangle([6.5 * u, 14.2 * u, 17.5 * u, 16.4 * u], 1.1 * u, fill=225)
-        d.rounded_rectangle([9.5 * u, 18.2 * u, 14.5 * u, 20.4 * u], 1.1 * u, fill=180)
+        outline = PLANE + [(24 - x, y) for x, y in PLANE[::-1]]
+        turn = math.sqrt(0.5)
+        points = [((12 + (x - 12 - y + 12) * turn) * u, (12 + (x - 12 + y - 12) * turn) * u)
+                  for x, y in outline]
+        d.polygon(points, fill=255)
+        r = 0.45 * u                                  # soft corners
+        d.line(points + points[:1], fill=255, width=round(2 * r))
+        for x, y in points:
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
     return np.asarray(im.resize((size, size), Image.LANCZOS), np.float32) / 255
 
 
