@@ -97,6 +97,7 @@ class WebUI:
         self._ready = threading.Event()
         self._settings_drawn = threading.Event()    # its page has appeared once, off-screen
         self._settings_ready = threading.Event()    # it can be opened
+        self._settings_placed = False               # moved on-screen, by opening it once
         self._buffer: list[dict] = []
         self._lock = threading.Lock()
         self._pending_ask: tuple[threading.Event, list] | None = None
@@ -204,7 +205,7 @@ class WebUI:
     def close_settings(self) -> None:
         self.setup_step = 0
         self.stop_mic_test()
-        self.settings.hide()
+        self._hide_settings()
 
     def update_info(self, info: dict) -> None:
         keys = "+".join(k.capitalize() for k in (info.get("hold_keys") or "ctrl+alt").split("+"))
@@ -399,19 +400,48 @@ class WebUI:
         try:
             self.settings.evaluate_js(f"settings.open({json.dumps(reason)})")
         except Exception:
-            self.settings.show()
+            self._reveal_settings()
 
     def _settle_settings(self) -> None:
-        """Settings has drawn itself off-screen: make it a normal window, hidden in the middle of
-        the screen until it's opened. (If its page loads while the window is hidden, it can stay
-        blank for as long as the app runs.)"""
+        """Settings has drawn itself off-screen: hide it until it's opened. (If its page loads
+        while the window is hidden, it can stay blank for as long as the app runs.) It stays
+        off-screen too: now and then Windows doesn't hide it, and an empty window showed up."""
         self._settings_drawn.wait(timeout=12)
-        hwnd = self._hwnd(self.settings)
-        self.settings.hide()
-        win32.make_app_window(hwnd)
-        win32.move_to(hwnd, *self._settings_at)
+        self._hide_settings()
         self.settings.focus = True
         self._settings_ready.set()
+
+    def _hide_settings(self) -> None:
+        self.settings.hide()
+        hwnd = self._hwnd(self.settings)
+        if win32.is_visible(hwnd):       # Windows Forms thought it was hidden already
+            self._on_ui(self.settings, lambda: win32.hide(hwnd))
+
+    def _reveal_settings(self) -> None:
+        """Show it; the first time, as a normal window in the middle of the screen."""
+        hwnd = self._hwnd(self.settings)
+        if not self._settings_placed:
+            self._settings_placed = True
+
+            def place() -> None:
+                win32.hide(hwnd)
+                win32.make_app_window(hwnd)
+                win32.move_to(hwnd, *self._settings_at)
+
+            self._on_ui(self.settings, place)
+        self.settings.show()
+        if not win32.is_visible(hwnd):
+            self._on_ui(self.settings, lambda: win32.show(hwnd))
+
+    @staticmethod
+    def _on_ui(window, change) -> None:
+        """Run change() on the windows' own thread. Showing or hiding a web window from another
+        thread fails inside WebView2 (error 0x8001010d) and can leave it half-changed."""
+        try:
+            from System import Action
+        except ImportError:
+            return change()
+        window.native.Invoke(Action(change))
 
     # ===== lifecycle =================================================================
     def run(self, on_start) -> None:
@@ -425,7 +455,8 @@ class WebUI:
                 w.show()                      # off-screen, once
             time.sleep(0.3)
             for w in (self.bubble, self.bar, self.settings):
-                win32.drop_taskbar_button(self._hwnd(w), focusable=w is self.bar)
+                self._on_ui(w, lambda h=self._hwnd(w), typing=w is self.bar:
+                            win32.drop_taskbar_button(h, focusable=typing))
                 win32.park(self._hwnd(w))
             threading.Thread(target=self._settle_settings, daemon=True).start()
             self.bar.focus = True             # from now on it may take the keyboard, for typing
@@ -627,7 +658,7 @@ class SettingsApi:
         self._ui._settings_drawn.set()
 
     def reveal(self) -> None:
-        self._ui.settings.show()
+        self._ui._reveal_settings()
 
     def get_settings(self) -> dict:
         return self._ui.settings_data()

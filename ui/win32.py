@@ -103,6 +103,11 @@ def hide(hwnd: int) -> None:
         _user32.ShowWindow(hwnd, 0)  # SW_HIDE
 
 
+def show(hwnd: int) -> None:
+    if _WIN and hwnd:
+        _user32.ShowWindow(hwnd, 5)  # SW_SHOW
+
+
 def place(hwnd: int, x: int, y: int, width: int, height: int) -> None:
     """Move, size and show a window on top, without taking focus (physical pixels)."""
     if not _WIN or not hwnd:
