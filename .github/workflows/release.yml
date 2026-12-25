@@ -1,0 +1,36 @@
+# Push a tag like v1.0.1 and this builds AirspaceSetup.exe and puts it on the Releases page.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install what it needs
+        run: python -m pip install -r requirements.txt -c installer/versions.txt
+      - name: Check the tag matches VERSION in paths.py
+        shell: bash
+        run: |
+          version="v$(python -c 'import paths; print(paths.VERSION)')"
+          [ "$version" = "$GITHUB_REF_NAME" ] || { echo "::error::Tag $GITHUB_REF_NAME, but paths.py says $version"; exit 1; }
+      - name: Get Inno Setup
+        shell: bash
+        run: |
+          [ -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ] || choco install innosetup --yes --no-progress
+      - name: Build and self-test the installer
+        run: python installer/build.py
+      - name: Put it on the Releases page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/AirspaceSetup.exe --title "Airspace ${GITHUB_REF_NAME#v}" --notes-file installer/release-notes.md

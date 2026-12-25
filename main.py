@@ -16,17 +16,20 @@ import threading
 import time
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+from paths import APP, DATA, VERSION
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="Airspace", description="Control your computer by voice or text.")
-    p.add_argument("--config", default="config.yaml", help="settings file (default: config.yaml)")
+    p.add_argument("--config", default=str(APP / "config.yaml"), help="settings file (default: config.yaml)")
     p.add_argument("--confirm", choices=["risky", "all", "never"], help="override confirmations")
     p.add_argument("--terminal", action="store_true", help="use this terminal instead of the window")
     p.add_argument("--task", help="run one typed task and exit (no voice)")
     p.add_argument("--mic-test", action="store_true",
                    help="record 5 seconds from your mic to runs/mic_test.wav")
+    p.add_argument("--quit", action="store_true", help="close a running Airspace (the installer uses this)")
+    p.add_argument("--self-test", metavar="FILE", help="check the app has all its parts; write the result to FILE")
+    p.add_argument("--version", action="version", version=VERSION)
     return p
 
 
@@ -47,12 +50,21 @@ def note(text: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    os.chdir(HERE)  # config.yaml, .env and runs/ live next to this file
     from control import focus
 
     # Must happen before anything touches the screen, so pixels and clicks line up.
     focus.enable_dpi_awareness()
     args = build_parser().parse_args(argv)
+    if args.self_test:
+        import selftest
+
+        return selftest.run(Path(args.self_test).resolve())
+    if args.quit:
+        from ui import win32
+
+        win32.close_other_instances()
+        return 0
+    os.chdir(DATA)  # runs/ goes here, next to .env and settings.json
 
     from config import load_config
     from settings_store import apply_user_settings, load_keys

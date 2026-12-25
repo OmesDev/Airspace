@@ -58,3 +58,12 @@ def test_coordinate_scaling():
 def test_user_input_needs_something():
     with pytest.raises(ValueError):
         UserInput()
+
+
+def test_installed_copy_keeps_your_files_outside_the_app_folder(tmp_path, monkeypatch):
+    import paths
+
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    assert paths.data_folder(installed=True) == tmp_path / "Airspace"
+    assert (tmp_path / "Airspace").is_dir()
+    assert paths.data_folder(installed=False) == paths.APP

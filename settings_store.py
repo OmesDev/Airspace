@@ -1,8 +1,10 @@
 """Saves what you choose in the app.
 
 - Choices (provider, model, speed...) go to settings.json, layered over config.yaml.
-- API keys go to .env in this folder (local only, ignored by git) and into the
-  running process, so a new key works immediately.
+- API keys go to .env (local only, ignored by git) and into the running process, so a
+  new key works immediately.
+
+Both files are in the project folder, or in %LOCALAPPDATA%\\Airspace when installed (paths.py).
 """
 
 from __future__ import annotations
@@ -12,11 +14,11 @@ import os
 from pathlib import Path
 
 from config import Config
+from paths import DATA
 
-HERE = Path(__file__).resolve().parent
-SETTINGS_FILE = HERE / "settings.json"
+SETTINGS_FILE = DATA / "settings.json"
 GEMINI_KEY = "GEMINI_API_KEY"
-ENV_FILE = HERE / ".env"
+ENV_FILE = DATA / ".env"
 
 
 def apply_user_settings(cfg: Config, path: Path = SETTINGS_FILE) -> None:

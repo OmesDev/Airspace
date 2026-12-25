@@ -3,11 +3,17 @@
 Control your Windows PC by talking or typing. Gemini Live hears you, sees your screen and
 drives the mouse and keyboard for you, starting while you're still talking.
 
-## Start it
+## Install it
 
-```powershell
-.\.venv\Scripts\python main.py
-```
+1. Download [AirspaceSetup.exe](https://github.com/OmesDev/Airspace/releases/latest/download/AirspaceSetup.exe)
+   (Windows 11).
+2. Open it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**:
+   the installer isn't signed yet.
+3. Start **Airspace** from the Start menu or the desktop icon, and paste your own Gemini API key.
+
+To update, run a newer installer. To remove it, use Windows Settings > Apps.
+
+## Use it
 
 A blue flower appears at the top center of your screen, with a small pill under it that
 says what's happening. Replies type themselves out in a black box below. The first time,
@@ -40,12 +46,26 @@ links and text boxes so it can click exactly. The mic is only on while you hold 
 
 To use a different Gemini Live model, change `live_model` in `config.yaml`.
 
-## Setup (first time)
+## Run it from the code
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python main.py
 ```
+
+After that, `Start Airspace.bat` starts it too.
+
+### Build the installer
+
+```powershell
+winget install JRSoftware.InnoSetup
+.\.venv\Scripts\python installer\build.py
+```
+
+This makes `dist\AirspaceSetup.exe`. 
+To release a version: change `VERSION` in `paths.py`, commit, then push a tag with the same number
+(`git tag v1.0.1`, `git push origin v1.0.1`). GitHub builds the installer and puts it on the Releases page.
 
 ## Other ways to run
 
@@ -57,6 +77,9 @@ python -m venv .venv
 ```
 
 ## Where things are saved
+
+In `%LOCALAPPDATA%\Airspace` when installed, or in the project folder when run from the code.
+(`config.yaml` stays with the app.)
 
 | File | What |
 |---|---|
@@ -74,6 +97,9 @@ live_session.py     the Gemini Live connection, its instructions, and running wh
 session.py          reading the active window, simple commands without AI, asking first, stopping
 inbox.py            merges voice, typing and button clicks into one queue
 settings_store.py   saves settings.json and .env
+paths.py            where the app's files and yours are, and the version
+selftest.py         checks that a built app has all its parts
+installer/          builds AirspaceSetup.exe
 desktop/            the tools the AI uses: windows, tabs, apps, clicking, typing
 voice/              talk keys and microphone
 control/            screen pictures, mouse/keyboard, Esc-Esc/takeover watchdog
