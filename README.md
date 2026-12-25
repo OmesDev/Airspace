@@ -11,7 +11,9 @@ drives the mouse and keyboard for you, starting while you're still talking.
    the installer isn't signed yet.
 3. Start **Airspace** from the Start menu or the desktop icon, and paste your own Gemini API key.
 
-To update, run a newer installer. To remove it, use Windows Settings > Apps.
+When a new version is released, Airspace asks if you want to update, then downloads it, installs it
+and opens again. You can also check in Settings > About. Versions before 1.2.0 can't do this: run the
+newer installer once. To remove it, use Windows Settings > Apps.
 
 ## Use it
 
@@ -66,7 +68,8 @@ winget install JRSoftware.InnoSetup
 
 This makes `dist\AirspaceSetup.exe`. 
 To release a version: change `VERSION` in `paths.py`, commit, then push a tag with the same number
-(`git tag v1.0.1`, `git push origin v1.0.1`). GitHub builds the installer and puts it on the Releases page.
+(`git tag v1.0.1`, `git push origin v1.0.1`). GitHub builds the installer and puts it on the Releases page,
+and installed copies offer it within about 6 hours. Pushing code without a tag doesn't do that.
 
 ## Other ways to run
 
@@ -99,6 +102,7 @@ session.py          reading the active window, simple commands without AI, askin
 inbox.py            merges voice, typing and button clicks into one queue
 settings_store.py   saves settings.json and .env
 paths.py            where the app's files and yours are, and the version
+updates.py          finds, downloads and installs new versions from the Releases page
 selftest.py         checks that a built app has all its parts
 installer/          builds AirspaceSetup.exe
 desktop/            the tools the AI uses: windows, tabs, apps, clicking, typing

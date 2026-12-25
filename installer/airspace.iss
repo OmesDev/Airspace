@@ -47,11 +47,18 @@ Name: "{userstartup}\Airspace"; Filename: "{app}\Airspace.exe"; Tasks: startup
 
 [Run]
 Filename: "{app}\Airspace.exe"; Description: "Open Airspace now"; Flags: postinstall nowait skipifsilent
+; Airspace updating itself (updates.py): open it again without asking.
+Filename: "{app}\Airspace.exe"; Flags: nowait; Check: IsUpdate
 
 [UninstallRun]
 Filename: "{app}\Airspace.exe"; Parameters: "--quit"; RunOnceId: "quit"
 
 [Code]
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;
+
 procedure CloseAirspace;
 var Code: Integer;
 begin

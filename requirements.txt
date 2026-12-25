@@ -10,6 +10,7 @@ python-dotenv>=1.0
 pywebview>=5.0        # the app window (uses Windows' built-in Edge WebView2)
 comtypes>=1.4          # reads windows' buttons and links (UI Automation)
 PyYAML>=6.0
+requests>=2.31        # looks for new versions on GitHub
 
 # The AI
 google-genai>=3.12    # Gemini Live

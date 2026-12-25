@@ -50,6 +50,17 @@ def _gemini() -> str:
     return "library ready"
 
 
+def _updates() -> str:
+    """Only that the parts are there: it doesn't contact GitHub."""
+    import ssl
+
+    import certifi
+    import updates
+
+    ssl.create_default_context(cafile=certifi.where())
+    return f"version {'.'.join(map(str, updates.number(updates.VERSION)))}"
+
+
 def _flower() -> str:
     from ui.flower import Look
 
@@ -88,7 +99,7 @@ def _pages() -> str:
 
 def run(result: Path) -> int:
     checks = {"screen": _screen, "elements": _elements, "keys and mouse": _keys_and_mouse,
-              "microphones": _microphones, "gemini": _gemini, "flower": _flower, "pages": _pages}
+              "microphones": _microphones, "gemini": _gemini, "updates": _updates, "flower": _flower, "pages": _pages}
     lines, failed = [], 0
     for name, check in checks.items():
         try:

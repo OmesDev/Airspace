@@ -12,6 +12,7 @@ window.settings = {
       fill();
       const missing = !!reason && reason.startsWith("missing_key:");
       if (missing) setup(1); else endSetup();
+      showUpdate(await api().update_info());
     } finally {
       api().reveal();   // shown only once filled in
     }
@@ -67,6 +68,33 @@ $("save").onclick = async () => {
 };
 $("cancel").onclick = $("x").onclick = () => api().close_settings();
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") api().close_settings(); });
+
+// ---------- new versions ----------
+let upTimer = null;
+function showUpdate(u, checked) {
+  clearTimeout(upTimer);
+  $("upVersion").textContent = "Version " + u.version;
+  $("upText").textContent = u.state === "downloading" ? `Downloading ${u.new}: ${u.percent}%`
+    : u.state === "waiting" ? "Downloaded. It installs when Airspace has finished what it's doing."
+    : u.state === "installing" ? "Installing. Airspace closes and opens again by itself."
+    : u.error ? u.error
+    : u.new ? `Airspace ${u.new} is out. Your key and settings stay.`
+    : checked ? "You have the newest version." : "It tells you when there's a new one.";
+  $("upGo").textContent = u.new ? "Update" : "Check for updates";
+  $("upGo").dataset.new = u.new;
+  $("upGo").disabled = !!u.state;
+  if (u.state) upTimer = setTimeout(async () => showUpdate(await api().update_info()), 500);
+}
+$("upGo").onclick = async () => {
+  $("upGo").disabled = true;
+  if ($("upGo").dataset.new) {
+    await api().start_update();
+    upTimer = setTimeout(async () => showUpdate(await api().update_info()), 300);
+  } else {
+    $("upText").textContent = "Checking…";
+    showUpdate(await api().check_update(), true);
+  }
+};
 
 // ---------- first-run setup ----------
 const BARS = 25;

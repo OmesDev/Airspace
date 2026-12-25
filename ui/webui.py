@@ -31,6 +31,7 @@ BAR_HEIGHT = 30
 SETTINGS_SIZE = (920, 640)
 BOX_BG = "#0b0b0d"       # keep in step with bar.css, bubble.html and layered.rounded_box
 SETTINGS_BG = "#0c0c0e"
+UPDATE_OFFER_SECONDS = 25     # then the "new version" question goes away by itself
 CAPTURE_REVEAL_SECONDS = 20   # how long Airspace shows in screenshots after a screenshot key
 
 
@@ -78,6 +79,8 @@ class WebUI:
         self.webview = webview
         self.inbox = inbox
         self.engine = None              # set by main, used for settings defaults
+        self.updater = None             # set by main (updates.py)
+        self._offering = False          # the question on show is "there's a new version"
         self.scale = _system_scale()
         self.ring = CursorRing(self.scale)   # around the mouse while the AI is using it
         self.flower = Flower(self.scale, self._flower_clicked)
@@ -145,6 +148,8 @@ class WebUI:
         if state == "thinking" and self._state != "acting":
             self.flower.set(status="")
         self._state = state
+        if self._offering and state != "idle":
+            self.dismiss_ask()
         self.ring.set_active(state == "acting")
         self._show_state()
 
@@ -206,13 +211,39 @@ class WebUI:
         self.flower.set(idle_text="Click to start talking" if info.get("talk") == "hands_free"
                         else f"Hold {keys} to talk")
 
-    def ask(self, prompt: str, choices: list[str] | None = None) -> str:
+    # ===== new versions (updates.py) ================================================
+    @property
+    def idle(self) -> bool:
+        """Nothing is going on, so an update can be offered or installed."""
+        return (self._state == "idle" and not self._mic and not self.setup_step
+                and not self._pending_ask and not self._bar_open)
+
+    def offer_update(self, version: str) -> str:
+        """"Update", "Later" (also when you don't answer), or "" if you started a request."""
+        self._offering = True
+        try:
+            return self.ask(f"Airspace {version} is out. Update now?", ["Update", "Later"],
+                            timeout=UPDATE_OFFER_SECONDS)
+        finally:
+            self._offering = False
+
+    def show_note(self, text: str) -> None:
+        self.flower.set(note=text)
+
+    def ask(self, prompt: str, choices: list[str] | None = None, timeout: float | None = None) -> str:
+        """With a timeout, no answer in time counts as the last choice."""
+        self.answer("")                  # a question still open (an update offer) makes way
         done, answer = threading.Event(), []
         self._pending_ask = (done, answer)
-        self.flower.set(asking=True)
+        self.flower.set(asking=timeout is None)
         self._send({"type": "ask", "prompt": prompt, "choices": choices})
         self._show_bubble(prompt, "ask", choices)
-        done.wait()
+        if not done.wait(timeout):
+            pending = self._pending_ask
+            if pending and pending[0] is done:
+                self.answer(choices[-1])
+                self.hide_float("bubble")
+            done.wait()
         return answer[0] if answer else ""
 
     def answer(self, reply: str) -> None:
@@ -618,6 +649,15 @@ class SettingsApi:
     def mic_state(self) -> dict | None:
         test = self._ui._mic_test
         return test.state() if test else None
+
+    def update_info(self) -> dict:
+        return self._ui.updater.info()
+
+    def check_update(self) -> dict:
+        return self._ui.updater.check()
+
+    def start_update(self) -> None:
+        threading.Thread(target=self._ui.updater.update, daemon=True).start()
 
     def open_mic_privacy(self) -> None:
         os.startfile("ms-settings:privacy-microphone")

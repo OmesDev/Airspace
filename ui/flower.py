@@ -183,6 +183,7 @@ class Look:
     def __init__(self, scale: float = 1.0) -> None:
         self.scale = scale
         self.state, self.status, self.mic, self.asking = "idle", "", False, False
+        self.note = ""              # shown while nothing else is going on ("Downloading update 40%")
         self.idle_text = "Hold Ctrl+Alt to talk"
         self.hover, self.hot = False, ""
         self.hint_until = 0.0
@@ -208,6 +209,8 @@ class Look:
             return "Thinking", "stop"
         if self.state == "paused":
             return "Paused", "stop"
+        if self.note:
+            return self.note, "menu"
         if self.hover or now < self.hint_until:
             return self.idle_text, "menu"
         return "", ""
@@ -299,7 +302,7 @@ class Flower:
         ready.wait(5)
 
     def set(self, **changes) -> None:
-        """state, status, mic, asking, idle_text"""
+        """state, status, mic, asking, idle_text, note"""
         for name, value in changes.items():
             setattr(self.look, name, value)
         self._wake.set()

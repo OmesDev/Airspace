@@ -96,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from ui import win32
     from ui.webui import WebUI
+    from updates import Updater
 
     if sys.stderr is None:
         log_to_file(Path(cfg.agent.runs_dir))
@@ -104,9 +105,15 @@ def main(argv: list[str] | None = None) -> int:
     ui = WebUI(inbox)
     engine = Engine(cfg, inbox, ui)
     ui.engine = engine
+    ui.updater = Updater(ui)
     worker = threading.Thread(target=engine.run, daemon=True)
+
+    def started() -> None:
+        worker.start()
+        ui.updater.start()
+
     try:
-        ui.run(on_start=worker.start)  # the window owns the main thread until you close it
+        ui.run(on_start=started)  # the window owns the main thread until you close it
     except KeyboardInterrupt:
         pass
     note(f"closed: {ui.closed_by or 'the window was closed from outside the app'}")

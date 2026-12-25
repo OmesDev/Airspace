@@ -71,6 +71,7 @@ svg { display: block; }
   transition: background .15s;
 }
 .ghost:hover { background: var(--surface-3); }
+.ghost:disabled { opacity: .55; pointer-events: none; }
 
 /* The orb: Airspace's app icon (same as the website), doubling as the status light */
 .orb {
