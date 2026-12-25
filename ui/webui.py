@@ -90,7 +90,8 @@ class WebUI:
         self.closed_by = ""                  # why the app is closing, for the log
         self._before_bar: int | None = None  # the app you were in, to go back to
         self._ready = threading.Event()
-        self._settings_ready = threading.Event()
+        self._settings_drawn = threading.Event()    # its page has appeared once, off-screen
+        self._settings_ready = threading.Event()    # it can be opened
         self._buffer: list[dict] = []
         self._lock = threading.Lock()
         self._pending_ask: tuple[threading.Event, list] | None = None
@@ -125,9 +126,10 @@ class WebUI:
         w, h = SETTINGS_SIZE
         self.settings = webview.create_window(
             "Airspace Settings", html=build_page("settings.html"), js_api=SettingsApi(self),
-            width=w, height=h, x=int((lw - w) / 2), y=int((sh / self.scale - h) / 2.6),
+            width=w, height=h, x=park, y=park,
             frameless=True, resizable=False, hidden=True,   # a normal window: can go behind others
-            easy_drag=False, shadow=True, background_color=SETTINGS_BG)
+            focus=False, easy_drag=False, shadow=True, background_color=SETTINGS_BG)
+        self._settings_at = round((sw - w * self.scale) / 2), round((sh - h * self.scale) / 2.6)
         # Replies, questions and errors appear in this bubble under the flower.
         self.bubble = webview.create_window(
             "Airspace reply", html=build_page("bubble.html"), js_api=FloatApi(self, "bubble"),
@@ -332,6 +334,18 @@ class WebUI:
         except Exception:
             self.settings.show()
 
+    def _settle_settings(self) -> None:
+        """Settings has drawn itself off-screen: make it a normal window, hidden in the middle of
+        the screen until it's opened. (If its page loads while the window is hidden, it can stay
+        blank for as long as the app runs.)"""
+        self._settings_drawn.wait(timeout=12)
+        hwnd = self._hwnd(self.settings)
+        self.settings.hide()
+        win32.make_app_window(hwnd)
+        win32.move_to(hwnd, *self._settings_at)
+        self.settings.focus = True
+        self._settings_ready.set()
+
     # ===== lifecycle =================================================================
     def run(self, on_start) -> None:
         """Owns the main thread until the bar is closed. on_start runs on a worker thread."""
@@ -340,12 +354,13 @@ class WebUI:
             self._style_windows()
             self._protect_windows()
             self.ring.start()
-            for w in (self.bubble, self.bar):
+            for w in (self.bubble, self.bar, self.settings):
                 w.show()                      # off-screen, once
             time.sleep(0.3)
-            for w in (self.bubble, self.bar):
+            for w in (self.bubble, self.bar, self.settings):
                 win32.drop_taskbar_button(self._hwnd(w), focusable=w is self.bar)
                 win32.park(self._hwnd(w))
+            threading.Thread(target=self._settle_settings, daemon=True).start()
             self.bar.focus = True             # from now on it may take the keyboard, for typing
             for box in self.boxes.values():
                 box.start()
@@ -381,7 +396,7 @@ class WebUI:
                                    (self.settings, SETTINGS_SIZE)):
             win32.set_size(self._hwnd(w), round(width * self.scale), round(height * self.scale))
         win32.round_window(self._hwnd(self.settings))
-        for w in (self.bubble, self.bar):
+        for w in (self.bubble, self.bar, self.settings):
             win32.make_tool_window(self._hwnd(w))
             win32.park(self._hwnd(w))
 
@@ -540,8 +555,8 @@ class SettingsApi:
     def __init__(self, ui: WebUI) -> None:
         self._ui = ui
 
-    def settings_ready(self) -> None:
-        self._ui._settings_ready.set()
+    def settings_drawn(self) -> None:
+        self._ui._settings_drawn.set()
 
     def reveal(self) -> None:
         self._ui.settings.show()

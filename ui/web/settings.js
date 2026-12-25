@@ -79,5 +79,11 @@ $("wGo").onclick = async () => {
 };
 $("wKey").addEventListener("keydown", (e) => { if (e.key === "Enter") $("wGo").onclick(); });
 
-window.addEventListener("pywebviewready", () => api().settings_ready());
+// Tell Python once the page has really been drawn (two frames), or after a moment regardless.
+window.addEventListener("pywebviewready", () => {
+  let told = false;
+  const drawn = () => { if (!told) { told = true; api().settings_drawn(); } };
+  requestAnimationFrame(() => requestAnimationFrame(drawn));
+  setTimeout(drawn, 3000);
+});
 </script>

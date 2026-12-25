@@ -10,7 +10,9 @@ if _WIN:
     import ctypes
     import ctypes.wintypes as _wt
 
-    _user32 = ctypes.windll.user32
+    # Our own copy: declaring argument types on the shared ctypes.windll.user32 would change
+    # them for pywebview too, and break dragging its windows.
+    _user32 = ctypes.WinDLL("user32")
     # Declared so 64-bit handles and HWND_TOPMOST (-1) are passed intact.
     _SetWindowPos = _user32.SetWindowPos
     _SetWindowPos.argtypes = [_wt.HWND, _wt.HWND, ctypes.c_int, ctypes.c_int,
@@ -166,6 +168,13 @@ def make_tool_window(hwnd: int, focusable: bool = False) -> None:
     style = (style | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW
     style = style & ~WS_EX_NOACTIVATE if focusable else style | WS_EX_NOACTIVATE
     _user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style)
+
+
+def make_app_window(hwnd: int) -> None:
+    """Undo make_tool_window: a normal window with a taskbar button. Call it while hidden."""
+    if _WIN and hwnd:
+        style = _user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+        _user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style & ~(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE))
 
 
 def drop_taskbar_button(hwnd: int, focusable: bool = False) -> None:
