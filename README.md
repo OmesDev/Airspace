@@ -16,8 +16,9 @@ To update, run a newer installer. To remove it, use Windows Settings > Apps.
 ## Use it
 
 A blue flower appears at the top center of your screen, with a small pill under it that
-says what's happening. Replies type themselves out in a black box below. The first time,
-Settings opens so you can paste your API key.
+says what's happening. Replies type themselves out in a black box below. The first time, a short
+setup asks for your API key, tests your microphone and lets you try a request. You can run it
+again from Settings > About.
 
 | You do | It does |
 |---|---|

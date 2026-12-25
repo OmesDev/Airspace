@@ -82,4 +82,17 @@ h1 { font: 600 30px var(--font-display); letter-spacing: -.02em; }
 .switchline input:checked + .switch::after { transform: translateX(16px); }
 select { width: 300px; height: 38px; padding: 0 12px; border-radius: 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line); font: inherit; outline: none; }
 .fine { color: var(--faint); font-size: 12.5px; margin-top: 14px; }
-#wMore { margin-top: 18px; font-size: 12.5px; }
+.hero[hidden] { display: none; }
+.hero select { width: 340px; height: 44px; border-radius: 999px; padding: 0 16px; background: var(--surface); }
+.steps { display: flex; gap: 8px; margin-top: 30px; }
+.steps button { height: 42px; padding: 0 24px; }
+#dots { position: absolute; bottom: 26px; display: flex; gap: 8px; }
+#dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--surface-3); transition: background .2s; }
+#dots i.on { background: #4aa3ff; }
+#meter { display: flex; align-items: center; gap: 5px; height: 96px; margin-bottom: 26px; }
+#meter i { width: 5px; height: 100%; border-radius: 3px; background: #3b4a63; transform: scaleY(.08); transition: transform .09s linear, background .3s; }
+#meter.heard i { background: #4aa3ff; }
+#caps { display: flex; gap: 12px; height: 96px; align-items: center; margin-bottom: 26px; }
+#caps kbd { min-width: 84px; padding: 16px 20px; border-radius: 14px; font: 600 20px var(--font-display); background: var(--surface-2); border: 1px solid var(--line-strong); box-shadow: 0 5px 0 #050506; transition: transform .1s, box-shadow .1s, background .15s; }
+#caps.on kbd { transform: translateY(4px); box-shadow: 0 1px 0 #050506; background: #1666d8; }
+:is(#welcome, #again) button:focus-visible, #again:focus-visible, .hero select:focus-visible { outline: 2px solid #4aa3ff; outline-offset: 2px; }

@@ -67,3 +67,61 @@ def test_installed_copy_keeps_your_files_outside_the_app_folder(tmp_path, monkey
     assert paths.data_folder(installed=True) == tmp_path / "Airspace"
     assert (tmp_path / "Airspace").is_dir()
     assert paths.data_folder(installed=False) == paths.APP
+
+
+def _sound(loudness: float, chunks: int) -> list[bytes]:
+    import numpy as np
+
+    wave = np.sin(np.arange(640) / 5) * loudness * 32767
+    return [wave.astype(np.int16).tobytes()] * chunks
+
+
+def test_mic_test_hears_speech_but_not_silence_or_a_steady_hum():
+    from voice.mic_test import MicTest
+
+    silent, humming, noisy, talking = (MicTest(mic=object()) for _ in range(4))
+    for i in range(200):                 # a cheap mic: its noise wanders between about -53 and -41 dB
+        noisy.feed(_sound((0.003, 0.008, 0.0125, 0.008)[i // 3 % 4], 1)[0])
+    assert not noisy.heard
+    for piece in _sound(0.0, 100):
+        silent.feed(piece)
+    for piece in _sound(0.0, 5) + _sound(0.05, 100):     # mics often start with a moment of silence
+        humming.feed(piece)
+    for piece in _sound(0.001, 20) + _sound(0.1, 10):
+        talking.feed(piece)
+    assert silent.state() == {"level": 0.0, "heard": False, "error": ""}
+    assert not humming.heard
+    assert talking.heard and talking.state()["level"] > 0.5
+
+
+def test_mic_test_reports_a_microphone_that_wont_open_and_closes_a_forgotten_one():
+    import time
+
+    from voice.mic_test import MicTest
+
+    class Mic:
+        stopped = False
+
+        def start(self):
+            raise OSError("device in use")
+
+        def stop(self):
+            self.stopped = True
+
+    mic = Mic()
+    test = MicTest(mic=mic)
+    test.start()
+    assert test.state()["error"] == "device in use"
+    test._asked -= 10                    # the page went away without stopping it
+    test.feed(_sound(0.0, 1)[0])
+    time.sleep(0.2)
+    assert mic.stopped
+
+
+def test_talk_keys_do_nothing_during_the_mic_test():
+    from types import SimpleNamespace
+
+    from app import Engine
+
+    engine = SimpleNamespace(ui=SimpleNamespace(testing_mic=True))    # anything more would fail
+    assert Engine.talk_start(engine) is None

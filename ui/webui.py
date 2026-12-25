@@ -87,6 +87,8 @@ class WebUI:
         self._arranging = threading.Lock()
         self._sizes: dict[str, tuple[int, int]] = {}
         self._mic = False
+        self._mic_test = None
+        self.setup_step = 0                  # first-run setup: 1 key, 2 mic test, 3 first request
         self.closed_by = ""                  # why the app is closing, for the log
         self._before_bar: int | None = None  # the app you were in, to go back to
         self._ready = threading.Event()
@@ -108,7 +110,6 @@ class WebUI:
         self._reveal_timer: threading.Timer | None = None
 
         sw, sh = _screen_size_physical()
-        lw = sw / self.scale
         # The web windows are solid (WebView2 paints see-through edges white on some setups).
         #
         # The small floating windows live off-screen. A web page only draws in a window
@@ -154,6 +155,11 @@ class WebUI:
 
     def _show_state(self) -> None:
         self.flower.set(state=self._state, mic=self._mic or self._state == "listening")
+        if self.setup_step == 3:
+            if self._state == "acting":      # it works: get the window out of the AI's way
+                self.close_settings()
+            else:
+                self._tell_setup("listening" if self._mic else self._state)
 
     def status(self, text: str) -> None:
         """What the AI is about to do ("Minimize the window"), shown under the flower."""
@@ -164,6 +170,36 @@ class WebUI:
         self._send({"type": "say", "text": text, "kind": kind})
         if kind in ("result", "error"):
             self._show_bubble(text, kind)
+            if self.setup_step == 3:
+                self._tell_setup(kind, text)
+
+    # ===== first-run setup (the welcome pages in settings.html) =====================
+    @property
+    def testing_mic(self) -> bool:
+        return self._mic_test is not None
+
+    def start_mic_test(self, device: str) -> None:
+        from voice.mic_test import MicTest
+
+        self.stop_mic_test()
+        self._mic_test = MicTest(device)
+        self._mic_test.start()
+
+    def stop_mic_test(self) -> None:
+        test, self._mic_test = self._mic_test, None
+        if test:
+            test.stop()
+
+    def _tell_setup(self, state: str, text: str = "") -> None:
+        try:
+            self.settings.evaluate_js(f"settings.progress({json.dumps(state)}, {json.dumps(text)})")
+        except Exception:
+            pass
+
+    def close_settings(self) -> None:
+        self.setup_step = 0
+        self.stop_mic_test()
+        self.settings.hide()
 
     def update_info(self, info: dict) -> None:
         keys = "+".join(k.capitalize() for k in (info.get("hold_keys") or "ctrl+alt").split("+"))
@@ -375,6 +411,7 @@ class WebUI:
 
     def quit(self, why: str = "Quit in the menu") -> None:
         self.closed_by = why
+        self.stop_mic_test()
         self.inbox.quit()
         for thing in (self.flower, self.ring, *self.boxes.values()):
             thing.stop()
@@ -487,7 +524,7 @@ class WebUI:
         if key:
             save_keys({GEMINI_KEY: key})
         self.inbox.put_command({k: data[k] for k in ("confirm", "talk", "hold_keys", "input_device",
-                                                     "hide_from_capture") if data.get(k) is not None})
+                                                     "hide_from_capture", "quiet") if data.get(k) is not None})
         return {"ok": True}
 
 
@@ -568,7 +605,22 @@ class SettingsApi:
         return self._ui.save_settings(data)
 
     def close_settings(self) -> None:
-        self._ui.settings.hide()
+        self._ui.close_settings()
+
+    def setup_step(self, step) -> None:
+        self._ui.setup_step = int(step)
+        if self._ui.setup_step != 2:
+            self._ui.stop_mic_test()
+
+    def mic_test(self, device: str) -> None:
+        self._ui.start_mic_test(device)
+
+    def mic_state(self) -> dict | None:
+        test = self._ui._mic_test
+        return test.state() if test else None
+
+    def open_mic_privacy(self) -> None:
+        os.startfile("ms-settings:privacy-microphone")
 
     def open_url(self, url: str) -> None:
         if url.startswith("https://"):

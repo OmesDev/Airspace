@@ -85,6 +85,8 @@ class Engine:
         """Open the microphone: it streams straight to the model."""
         from voice.live_mic import LiveMic
 
+        if getattr(self.ui, "testing_mic", False):    # the setup's mic test: don't start a request
+            return
         if (self.mic and self.mic.recording) or not self.has_key():
             return
         s = self.session
@@ -126,10 +128,9 @@ class Engine:
 
     # -- settings ------------------------------------------------------------------
     def has_key(self) -> bool:
-        """Is there a Gemini key? If not, open Settings to ask for it."""
+        """Is there a Gemini key? If not, open the setup to ask for it."""
         if get_key(GEMINI_KEY):
             return True
-        self.ui.say("Add your Gemini API key in Settings to start.", "error")
         self.ui.show_settings(f"missing_key:{GEMINI_KEY}")
         return False
 
@@ -165,7 +166,8 @@ class Engine:
             self.setup_voice()
         self._publish_info()
         if self.has_key():
-            self.ui.say("Settings saved.", "result")
+            if not cmd.get("quiet"):         # the setup shows its own progress
+                self.ui.say("Settings saved.", "result")
             if self._in_session and self.hands_free:
                 self.talk_start()
 

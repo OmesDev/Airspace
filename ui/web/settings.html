@@ -14,10 +14,10 @@
     </button>
   </div>
 
-  <!-- First-run welcome -->
+  <!-- First-run setup: key, microphone, first request -->
   <section id="welcome" hidden>
-    <div class="hero">
-      <div class="orb big ready"><span class="wave"></span><span class="wave"></span><span class="wave"></span><span class="wave"></span><span class="wave"></span></div>
+    <div class="hero" data-step="1">
+      <div class="orb big"></div>
       <h1>Welcome to Airspace</h1>
       <p class="lead">Talk to your computer and it does the clicking for you.<br>Paste your <b>Google Gemini</b> API key to get started.</p>
       <div class="keyline">
@@ -28,6 +28,24 @@
       <p class="fine"><a href="#" id="wLink">Get a key ↗</a> · Saved only on this computer. Change it any time in Settings.</p>
       <p class="err" id="wErr"></p>
     </div>
+
+    <div class="hero" data-step="2" hidden>
+      <div id="meter" aria-hidden="true"></div>
+      <h1 id="micTitle">Say something</h1>
+      <p class="lead" id="micText" role="status"></p>
+      <select id="wMic" aria-label="Microphone"></select>
+      <p class="fine">This test stays on your PC. Nothing is saved or sent.<span id="micHelp" hidden> · <a href="#" id="micPrivacy">Check Windows' mic permission ↗</a></span></p>
+      <div class="steps"><button class="ghost" data-go="1">Back</button><button class="primary" id="micGo">Skip</button></div>
+    </div>
+
+    <div class="hero" data-step="3" hidden>
+      <div id="caps" aria-hidden="true"></div>
+      <h1 id="tryTitle">Try your first request</h1>
+      <p class="lead" id="tryText" role="status"></p>
+      <p class="fine" id="tryNote">This one is real, so it uses your Gemini key.<br>This window closes when Airspace gets to work.</p>
+      <div class="steps"><button class="ghost" data-go="2">Back</button><button class="ghost" id="tryKey" data-go="1" hidden>Change key</button><button class="primary" id="tryGo">Finish</button></div>
+    </div>
+    <div id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
   </section>
 
   <!-- Settings -->
@@ -97,7 +115,8 @@
         <p class="sub">Airspace: your own voice-controlled computer assistant.</p>
         <div class="card">
           <div class="row static"><div><div class="label">Start a session</div><div class="hint">Hold Ctrl + Alt and speak, click the flower, or just type.</div></div></div>
-          <div class="row static"><div><div class="label">Privacy</div><div class="hint">The mic is only on while you hold the talk keys (or during a hands-free session). The flower and this window are hidden from the AI's screenshots.</div></div></div>
+          <div class="row"><div><div class="label">Setup</div><div class="hint">Test your microphone and try a request, like the first time.</div></div><button class="ghost" id="again">Run setup</button></div>
+          <div class="row static"><div><div class="label">Privacy</div><div class="hint">The mic is only on while you hold the talk keys (or during a hands-free session, or the mic test in setup). The flower and this window are hidden from the AI's screenshots.</div></div></div>
         </div>
       </section>
     </div>
